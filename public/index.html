@@ -1,0 +1,2169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LogEngine - Log Search</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #0d1117;
+            color: #c9d1d9;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .top-header {
+            background: #161b22;
+            border-bottom: 1px solid #30363d;
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+            z-index: 100;
+        }
+
+        .top-header-left {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .top-header-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #f0f6fc;
+        }
+
+        .top-header-stats {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        .top-header-stat {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .top-header-stat-label {
+            font-size: 0.75rem;
+            color: #8b949e;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .top-header-stat-value {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #f0f6fc;
+        }
+
+        .top-header-stat-value.error {
+            color: #f85149;
+        }
+
+        .top-header-stat-value.success {
+            color: #3fb950;
+        }
+
+        .top-header-stat-value.warning {
+            color: #d29922;
+        }
+
+        .top-header-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .top-header-buttons {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .btn-header {
+            padding: 0.5rem 1rem;
+            background: #21262d;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            color: #c9d1d9;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-header:hover {
+            background: #30363d;
+            border-color: #484f58;
+            color: #f0f6fc;
+        }
+
+        .btn-header-primary {
+            background: #238636;
+            border-color: #238636;
+            color: #fff;
+        }
+
+        .btn-header-primary:hover {
+            background: #2ea043;
+            border-color: #2ea043;
+        }
+
+        .main-wrapper {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 25%;
+            background: #161b22;
+            border-right: 1px solid #30363d;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            height: 100%;
+        }
+
+        .sidebar-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #30363d;
+            background: #0d1117;
+        }
+
+        .sidebar-header h1 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #f0f6fc;
+            margin-bottom: 0.5rem;
+        }
+
+        .sidebar-header .subtitle {
+            font-size: 0.75rem;
+            color: #8b949e;
+        }
+
+        .search-panel {
+            padding: 1.5rem;
+            flex: 1;
+        }
+
+        .search-section {
+            margin-bottom: 2rem;
+        }
+
+        .search-section-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #8b949e;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 1rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #c9d1d9;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 0.625rem;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            color: #c9d1d9;
+            font-size: 0.875rem;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #58a6ff;
+            background: #161b22;
+        }
+
+        .form-group input::placeholder {
+            color: #6e7681;
+        }
+
+
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-top: 2rem;
+        }
+
+        button {
+            padding: 0.75rem 1rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #238636;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #2ea043;
+        }
+
+        .btn-secondary {
+            background: #21262d;
+            color: #c9d1d9;
+            border: 1px solid #30363d;
+        }
+
+        .btn-secondary:hover {
+            background: #30363d;
+            border-color: #484f58;
+        }
+
+        .btn-small {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.75rem;
+            background: #238636;
+            color: white;
+        }
+
+        .btn-small:hover {
+            background: #2ea043;
+        }
+
+        .stats {
+            margin-bottom: 2rem;
+            padding-bottom: 2rem;
+            border-bottom: 1px solid #30363d;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+        }
+
+        .stat-card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 0.875rem;
+            text-align: center;
+            transition: border-color 0.2s;
+        }
+
+        .stat-card:hover {
+            border-color: #58a6ff;
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: #8b949e;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .stat-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #f0f6fc;
+            display: block;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: #0d1117;
+        }
+
+        .main-header {
+            padding: 1rem 1.5rem;
+            background: #161b22;
+            border-bottom: 1px solid #30363d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .main-header .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .auto-refresh-control {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .auto-refresh-control label {
+            font-size: 0.875rem;
+            color: #8b949e;
+            white-space: nowrap;
+            font-weight: 500;
+        }
+
+        .auto-refresh-control select {
+            padding: 0.5rem 0.75rem;
+            background: #21262d;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            color: #c9d1d9;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+            cursor: pointer;
+            min-width: 120px;
+            font-family: inherit;
+        }
+
+        .auto-refresh-control select:hover {
+            background: #30363d;
+            border-color: #484f58;
+        }
+
+        .auto-refresh-control select:focus {
+            outline: none;
+            border-color: #58a6ff;
+            background: #30363d;
+            box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.1);
+        }
+
+        .auto-refresh-control select option {
+            background: #21262d;
+            color: #c9d1d9;
+            padding: 0.5rem;
+        }
+
+        .main-header h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #f0f6fc;
+        }
+
+        .main-header .result-count {
+            font-size: 0.875rem;
+            color: #8b949e;
+        }
+
+        .logs-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0;
+        }
+
+        .log-entry {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid #21262d;
+            transition: background 0.2s;
+            cursor: pointer;
+        }
+
+        .log-entry:hover {
+            background: #161b22;
+        }
+
+        .log-entry.error {
+            border-left: 3px solid #f85149;
+        }
+
+        .log-entry.warn {
+            border-left: 3px solid #d29922;
+        }
+
+        .log-entry.info {
+            border-left: 3px solid #58a6ff;
+        }
+
+        .log-entry.debug {
+            border-left: 3px solid #6e7681;
+        }
+
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .log-function {
+            font-weight: 600;
+            color: #f0f6fc;
+            font-size: 0.9375rem;
+        }
+
+        .log-level {
+            padding: 0.25rem 0.625rem;
+            border-radius: 12px;
+            font-size: 0.6875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .log-level.error {
+            background: rgba(248, 81, 73, 0.15);
+            color: #f85149;
+        }
+
+        .log-level.warn {
+            background: rgba(210, 153, 34, 0.15);
+            color: #d29922;
+        }
+
+        .log-level.info {
+            background: rgba(88, 166, 255, 0.15);
+            color: #58a6ff;
+        }
+
+        .log-level.debug {
+            background: rgba(110, 118, 129, 0.15);
+            color: #6e7681;
+        }
+
+        .log-level.fatal {
+            background: rgba(248, 81, 73, 0.2);
+            color: #f85149;
+            font-weight: 700;
+        }
+
+        .log-content {
+            margin-top: 0.75rem;
+        }
+
+        .log-message {
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+            color: #c9d1d9;
+            padding: 0.5rem;
+            background: #161b22;
+            border-radius: 4px;
+            border: 1px solid #21262d;
+        }
+
+        .log-error {
+            margin-top: 0.5rem;
+            padding: 0.75rem;
+            background: rgba(248, 81, 73, 0.1);
+            border-left: 3px solid #f85149;
+            border-radius: 4px;
+            font-size: 0.875rem;
+            color: #f85149;
+        }
+
+        .log-error-name {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .log-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            font-size: 0.75rem;
+            color: #8b949e;
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid #21262d;
+        }
+
+        .log-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .log-meta-label {
+            font-weight: 500;
+            color: #6e7681;
+        }
+
+        .log-args, .log-result {
+            margin-top: 0.5rem;
+            font-size: 0.8rem;
+        }
+
+        .log-args-label, .log-result-label {
+            font-weight: 600;
+            color: #8b949e;
+            margin-bottom: 0.25rem;
+            font-size: 0.75rem;
+        }
+
+        .log-args-content, .log-result-content {
+            background: #161b22;
+            padding: 0.5rem;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+            font-size: 0.75rem;
+            max-height: 100px;
+            overflow-y: auto;
+            word-break: break-all;
+            color: #c9d1d9;
+            border: 1px solid #21262d;
+        }
+
+        .log-metadata {
+            margin-top: 0.5rem;
+            font-size: 0.8rem;
+        }
+
+        .log-metadata-label {
+            font-weight: 600;
+            color: #8b949e;
+            margin-bottom: 0.25rem;
+            font-size: 0.75rem;
+        }
+
+        .log-metadata-content {
+            background: #161b22;
+            padding: 0.5rem;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+            font-size: 0.75rem;
+            max-height: 80px;
+            overflow-y: auto;
+            color: #c9d1d9;
+            border: 1px solid #21262d;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: #8b949e;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 4rem;
+            color: #6e7681;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            overflow: auto;
+        }
+
+        .modal-content {
+            background-color: #0d1117;
+            margin: 2% auto;
+            padding: 0;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 900px;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            border: 1px solid #30363d;
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            background: #161b22;
+            color: #f0f6fc;
+            border-radius: 8px 8px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #30363d;
+        }
+
+        .modal-header h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            background: transparent;
+            border: none;
+            color: #8b949e;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+
+        .modal-close:hover {
+            background: #21262d;
+            color: #f0f6fc;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .detail-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .detail-section-title {
+            font-weight: 600;
+            color: #f0f6fc;
+            margin-bottom: 0.75rem;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #8b949e;
+        }
+
+        .detail-content {
+            background: #161b22;
+            padding: 1rem;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+            font-size: 0.85rem;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: #c9d1d9;
+            border: 1px solid #21262d;
+        }
+
+        .detail-row {
+            display: grid;
+            grid-template-columns: 150px 1fr;
+            gap: 1rem;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #21262d;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #8b949e;
+            font-size: 0.875rem;
+        }
+
+        .detail-value {
+            color: #c9d1d9;
+            font-size: 0.875rem;
+        }
+
+        .json-content {
+            background: #161b22;
+            padding: 1rem;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+            font-size: 0.85rem;
+            overflow-x: auto;
+            max-height: 400px;
+            overflow-y: auto;
+            color: #c9d1d9;
+            border: 1px solid #21262d;
+        }
+
+        .settings-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .settings-label {
+            font-weight: 600;
+            color: #f0f6fc;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .settings-description {
+            font-size: 0.8rem;
+            color: #8b949e;
+            margin-bottom: 0.5rem;
+        }
+
+        .settings-input {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #30363d;
+            border-radius: 4px;
+            font-size: 0.875rem;
+            background: #0d1117;
+            color: #c9d1d9;
+        }
+
+        .settings-input:focus {
+            outline: none;
+            border-color: #58a6ff;
+        }
+
+        .settings-select {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #30363d;
+            border-radius: 4px;
+            font-size: 0.875rem;
+            background: #0d1117;
+            color: #c9d1d9;
+        }
+
+        .settings-select:focus {
+            outline: none;
+            border-color: #58a6ff;
+        }
+
+        .settings-checkbox {
+            margin-right: 0.5rem;
+        }
+
+        .settings-save-btn {
+            margin-top: 1rem;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0d1117;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #30363d;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #484f58;
+        }
+    </style>
+</head>
+<body>
+    <!-- Top Header with Stats and Buttons -->
+    <div class="top-header">
+        <div class="top-header-left">
+            <div class="top-header-title">LogEngine</div>
+            <div class="top-header-stats">
+                <div class="top-header-stat">
+                    <div class="top-header-stat-label">Total Logs</div>
+                    <div class="top-header-stat-value" id="headerTotalLogs">-</div>
+                </div>
+                <div class="top-header-stat">
+                    <div class="top-header-stat-label">Success</div>
+                    <div class="top-header-stat-value success" id="headerSuccessPercent">-</div>
+                </div>
+                <div class="top-header-stat">
+                    <div class="top-header-stat-label">Warning</div>
+                    <div class="top-header-stat-value warning" id="headerWarningPercent">-</div>
+                </div>
+                <div class="top-header-stat">
+                    <div class="top-header-stat-label">Error/Fatal</div>
+                    <div class="top-header-stat-value error" id="headerErrorPercent">-</div>
+                </div>
+                <div class="top-header-stat">
+                    <div class="top-header-stat-label">Avg Duration</div>
+                    <div class="top-header-stat-value" id="headerAvgDuration">-</div>
+                </div>
+            </div>
+        </div>
+        <div class="top-header-right">
+            <div class="top-header-buttons">
+                <button class="btn-header" onclick="loadStats()" title="Refresh Statistics">
+                    <span>🔄</span> Refresh
+                </button>
+                <button class="btn-header" onclick="clearSearch()" title="Clear Search">
+                    <span>✕</span> Clear
+                </button>
+                <button class="btn-header" onclick="openSettings()" title="Settings">
+                    <span>⚙️</span> Settings
+                </button>
+            </div>
+            <div class="auto-refresh-control">
+                <label for="autoRefresh">Auto-Refresh:</label>
+                <select id="autoRefresh">
+                    <option value="0" selected>Off</option>
+                    <option value="5">5 seconds</option>
+                    <option value="10">10 seconds</option>
+                    <option value="30">30 seconds</option>
+                    <option value="60">1 minute</option>
+                    <option value="120">2 minutes</option>
+                    <option value="300">5 minutes</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        <!-- Left Sidebar (25%) -->
+        <div class="sidebar">
+
+        <div class="search-panel">
+            <form id="searchForm">
+                <div class="search-section">
+                    <div class="search-section-title">Search Filters</div>
+                    
+                    <div class="form-group">
+                        <label>Source</label>
+                        <input type="text" id="source" name="source" placeholder="Filter by source (site, API, service)...">
+                        <small style="color: #8b949e; font-size: 0.75rem; display: block; margin-top: 0.25rem;">
+                            Filter logs by source identifier (e.g., "api-v1", "frontend", "payment-service")
+                        </small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Function Name</label>
+                        <input type="text" id="function" name="function" placeholder="Search function name...">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Level</label>
+                        <select id="level" name="level">
+                            <option value="">All Levels</option>
+                            <option value="DEBUG">DEBUG</option>
+                            <option value="INFO">INFO</option>
+                            <option value="WARN">WARN</option>
+                            <option value="ERROR">ERROR</option>
+                            <option value="FATAL">FATAL</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>From</label>
+                        <input type="datetime-local" id="from" name="from">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>To</label>
+                        <input type="datetime-local" id="to" name="to">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Errors Only</label>
+                        <select id="errors" name="errors">
+                            <option value="false">No</option>
+                            <option value="true">Yes</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Limit</label>
+                        <input type="number" id="limit" name="limit" value="50" min="1" max="1000">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Search in Arguments</label>
+                        <input type="text" id="searchArgs" name="searchArgs" placeholder="Search in function arguments...">
+                        <small style="color: #8b949e; font-size: 0.75rem; display: block; margin-top: 0.25rem;">
+                            Searches for value in args array (deep search)
+                        </small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Search in Metadata</label>
+                        <input type="text" id="searchMetadata" name="searchMetadata" placeholder="Search in metadata...">
+                        <small style="color: #8b949e; font-size: 0.75rem; display: block; margin-top: 0.25rem;">
+                            Searches for value in metadata object (deep search)
+                        </small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Search in Data (Args + Metadata)</label>
+                        <input type="text" id="searchData" name="searchData" placeholder="Search in args and metadata...">
+                        <small style="color: #8b949e; font-size: 0.75rem; display: block; margin-top: 0.25rem;">
+                            Searches in both arguments and metadata
+                        </small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Metadata Key</label>
+                        <input type="text" id="metadataKey" name="metadataKey" placeholder="metadata key name">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Metadata Value</label>
+                        <input type="text" id="metadataValue" name="metadataValue" placeholder="exact metadata value">
+                        <small style="color: #8b949e; font-size: 0.75rem; display: block; margin-top: 0.25rem;">
+                            Exact match for metadata[key] = value
+                        </small>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button type="submit" class="btn-primary">Search</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Content (75%) -->
+    <div class="main-content">
+        <div class="main-header">
+            <h2>Search Results</h2>
+        </div>
+        
+        <div class="logs-container" id="logsList">
+            <div class="loading">Loading recent logs...</div>
+        </div>
+    </div>
+
+    <!-- Modal for detailed log view -->
+    <div id="logModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Log Entry Details</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Content will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for notifications/alerts -->
+    <div id="notificationModal" class="modal">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2 id="notificationTitle">Notification</h2>
+                <button class="modal-close" onclick="closeNotification()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="notificationMessage" style="line-height: 1.6; white-space: pre-wrap;"></div>
+            </div>
+            <div class="modal-footer" style="padding: 1rem 1.5rem; border-top: 1px solid #30363d; display: flex; justify-content: flex-end; gap: 0.75rem;">
+                <button class="btn-primary" onclick="closeNotification()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for settings -->
+    <div id="settingsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Settings</h2>
+                <button class="modal-close" onclick="closeSettings()">&times;</button>
+            </div>
+            <div class="modal-body" id="settingsBody">
+                <div class="settings-section">
+                    <label class="settings-label">Storage Type</label>
+                    <div class="settings-description">How logs are stored. Changing this requires server restart to apply.</div>
+                    <select id="setting-storageType" class="settings-select">
+                        <option value="nedb">NeDB - Embedded database (default, recommended)</option>
+                        <option value="memory">Memory - In-memory (lost on restart)</option>
+                        <option value="mongodb">MongoDB - MongoDB database storage (for large-scale deployments)</option>
+                    </select>
+                </div>
+
+                <div class="settings-section">
+                    <label class="settings-label">Max Entries</label>
+                    <div class="settings-description">Maximum number of log entries to keep</div>
+                    <input type="number" id="setting-maxEntries" class="settings-input" min="100" max="1000000" value="100000">
+                </div>
+
+                <div class="settings-section">
+                    <label class="settings-label">Min Level (Filter)</label>
+                    <div class="settings-description">Default minimum log level for filtering/searching. All logs are stored regardless of level.</div>
+                    <select id="setting-minLevel" class="settings-select">
+                        <option value="DEBUG">DEBUG - All logs</option>
+                        <option value="INFO">INFO - Info and above</option>
+                        <option value="WARN">WARN - Warnings and above</option>
+                        <option value="ERROR">ERROR - Errors and above</option>
+                        <option value="FATAL">FATAL - Fatal only</option>
+                    </select>
+                </div>
+
+                <div class="settings-section">
+                    <label class="settings-label">
+                        <input type="checkbox" id="setting-enablePerformanceTracking" class="settings-checkbox" checked>
+                        Enable Performance Tracking
+                    </label>
+                    <div class="settings-description">Track execution duration and percentiles</div>
+                </div>
+
+                <div class="settings-section">
+                    <label class="settings-label">
+                        <input type="checkbox" id="setting-enableStackTrace" class="settings-checkbox" checked>
+                        Enable Stack Traces
+                    </label>
+                    <div class="settings-description">Include stack traces in log entries</div>
+                </div>
+
+                <div class="settings-section">
+                    <label class="settings-label">
+                        <input type="checkbox" id="setting-enableStreaming" class="settings-checkbox" checked>
+                        Enable Streaming
+                    </label>
+                    <div class="settings-description">Enable real-time log streaming</div>
+                </div>
+
+                <div class="settings-section">
+                    <label class="settings-label">Forward URL</label>
+                    <div class="settings-description">URL to forward logs to (GELF format). Leave empty to disable forwarding.</div>
+                    <input type="url" id="setting-forwardUrl" class="settings-input" placeholder="http://other-log-server:12201/gelf">
+                    <small style="color: #8b949e; font-size: 0.75rem; display: block; margin-top: 0.25rem;">
+                        Logs will be forwarded in GELF format with compression enabled
+                    </small>
+                </div>
+
+                <div class="settings-section">
+                    <label class="settings-label">Alert Webhook URL</label>
+                    <div class="settings-description">Webhook URL for error alerts. Leave empty to disable webhook alerts.</div>
+                    <input type="url" id="setting-alertWebhookUrl" class="settings-input" placeholder="https://hooks.slack.com/services/...">
+                    <small style="color: #8b949e; font-size: 0.75rem; display: block; margin-top: 0.25rem;">
+                        Alerts will be sent when errors occur (1 minute cooldown)
+                    </small>
+                </div>
+
+                <div class="settings-section" style="border-top: 1px solid #30363d; padding-top: 1.5rem; margin-top: 1.5rem;">
+                    <label class="settings-label">Custom Log Levels</label>
+                    <div class="settings-description">Create custom log levels for reporting and filtering. Standard levels (DEBUG, INFO, WARN, ERROR, FATAL) cannot be modified.</div>
+                    
+                    <div id="customLevelsList" style="margin-top: 1rem;"></div>
+                    
+                    <button type="button" class="btn-secondary" onclick="showAddLevelForm()" style="margin-top: 1rem;">
+                        + Add Custom Level
+                    </button>
+                    
+                    <div id="addLevelForm" style="display: none; margin-top: 1rem; padding: 1rem; background: #161b22; border: 1px solid #30363d; border-radius: 6px;">
+                        <div style="margin-bottom: 1rem;">
+                            <label style="display: block; margin-bottom: 0.5rem; color: #c9d1d9;">Level Name</label>
+                            <input type="text" id="newLevelName" class="settings-input" placeholder="e.g., TRACE, NOTICE, CRITICAL">
+                        </div>
+                        <div style="margin-bottom: 1rem;">
+                            <label style="display: block; margin-bottom: 0.5rem; color: #c9d1d9;">Numeric Value</label>
+                            <input type="number" id="newLevelValue" class="settings-input" placeholder="e.g., 5, 10, 15" min="0">
+                            <small style="color: #8b949e; font-size: 0.75rem; display: block; margin-top: 0.25rem;">
+                                Must be unique. Standard levels: DEBUG=0, INFO=1, WARN=2, ERROR=3, FATAL=4
+                            </small>
+                        </div>
+                        <div style="margin-bottom: 1rem;">
+                            <label style="display: block; margin-bottom: 0.5rem; color: #c9d1d9;">Description</label>
+                            <input type="text" id="newLevelDescription" class="settings-input" placeholder="Optional description">
+                        </div>
+                        <div style="margin-bottom: 1rem;">
+                            <label style="display: block; margin-bottom: 0.5rem; color: #c9d1d9;">Color (Hex)</label>
+                            <input type="color" id="newLevelColor" class="settings-input" value="#8b949e" style="width: 100px; height: 40px;">
+                        </div>
+                        <div style="margin-bottom: 1rem;">
+                            <label style="display: block; margin-bottom: 0.5rem; color: #c9d1d9;">Risk Level</label>
+                            <select id="newLevelRisk" class="settings-input">
+                                <option value="low">Low Risk (Success/Info category)</option>
+                                <option value="med">Medium Risk (Warning category)</option>
+                                <option value="high">High Risk (Error/Fatal category)</option>
+                            </select>
+                            <small style="color: #8b949e; font-size: 0.75rem; display: block; margin-top: 0.25rem;">
+                                Determines how this level is counted in statistics
+                            </small>
+                        </div>
+                        <div class="button-group">
+                            <button type="button" class="btn-primary" onclick="saveCustomLevel()">Save Level</button>
+                            <button type="button" class="btn-secondary" onclick="cancelAddLevel()">Cancel</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="button-group settings-save-btn">
+                    <button class="btn-primary" onclick="saveSettings()">Save Settings</button>
+                    <button class="btn-secondary" onclick="closeSettings()">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Fix API base URL - replace 0.0.0.0 with localhost for browser compatibility
+        let API_BASE = window.location.origin;
+        if (API_BASE.includes('0.0.0.0')) {
+            API_BASE = API_BASE.replace('0.0.0.0', 'localhost');
+        }
+        let currentLogs = [];
+        let autoRefreshInterval = null;
+        let autoRefreshEnabled = false;
+
+        async function searchLogs() {
+            const form = document.getElementById('searchForm');
+            const formData = new FormData(form);
+            const params = new URLSearchParams();
+
+            // Check if any search criteria is set
+            const hasCriteria = formData.get('source') ||
+                               formData.get('function') || 
+                               formData.get('level') || 
+                               formData.get('from') || 
+                               formData.get('to') || 
+                               formData.get('errors') === 'true' ||
+                               formData.get('searchArgs') ||
+                               formData.get('searchMetadata') ||
+                               formData.get('searchData') ||
+                               (formData.get('metadataKey') && formData.get('metadataValue'));
+
+            // If no criteria, just get most recent logs (default 50)
+            if (!hasCriteria) {
+                params.append('limit', formData.get('limit') || 50);
+                params.append('sort', 'timestamp');
+                params.append('order', 'desc');
+            } else {
+                // Apply search filters
+                // Use 'search' parameter for function name (supports regex/partial matching)
+                // Use 'function' parameter for exact matching
+                const functionName = formData.get('function');
+                if (functionName) {
+                    // Use search parameter for partial/regex matching
+                    params.append('search', functionName);
+                }
+                if (formData.get('source')) params.append('source', formData.get('source'));
+                if (formData.get('level')) params.append('level', formData.get('level'));
+                if (formData.get('from')) params.append('from', new Date(formData.get('from')).toISOString());
+                if (formData.get('to')) params.append('to', new Date(formData.get('to')).toISOString());
+                if (formData.get('errors') === 'true') params.append('errors', 'true');
+                if (formData.get('searchArgs')) params.append('searchArgs', formData.get('searchArgs'));
+                if (formData.get('searchMetadata')) params.append('searchMetadata', formData.get('searchMetadata'));
+                if (formData.get('searchData')) params.append('searchData', formData.get('searchData'));
+                if (formData.get('metadataKey')) params.append('metadataKey', formData.get('metadataKey'));
+                if (formData.get('metadataValue')) params.append('metadataValue', formData.get('metadataValue'));
+                params.append('limit', formData.get('limit') || 100);
+                params.append('sort', 'timestamp');
+                params.append('order', 'desc');
+            }
+
+            const logsList = document.getElementById('logsList');
+            logsList.innerHTML = '<div class="loading">Loading...</div>';
+
+            try {
+                const url = `${API_BASE}/api/search?${params}`;
+                console.log('Search URL:', url);
+                
+                const response = await fetch(url);
+                if (!response.ok) {
+                    // Try to parse error response
+                    let errorData;
+                    try {
+                        errorData = await response.json();
+                    } catch {
+                        const errorText = await response.text();
+                        throw new Error(`HTTP error! status: ${response.status}, body: ${errorText}`);
+                    }
+                    
+                    // If it's a storage error, show helpful message
+                    if (errorData.error === 'Storage unavailable' && errorData.suggestion) {
+                        throw new Error(`MongoDB connection failed. ${errorData.suggestion}`);
+                    }
+                    
+                    throw new Error(errorData.message || errorData.error || `HTTP error! status: ${response.status}`);
+                }
+                const data = await response.json();
+
+                console.log('Search response:', data);
+                console.log('Results count:', data.results?.length || 0);
+                console.log('Total:', data.total);
+
+                if (!data.results) {
+                    throw new Error('Invalid response format: missing results');
+                }
+
+                currentLogs = data.results || [];
+                
+                if (data.results.length === 0) {
+                    logsList.innerHTML = '<div class="empty">No logs found. Try adjusting your search criteria or check if logs exist in storage.</div>';
+                } else {
+                    displayLogs(data.results);
+                }
+            } catch (error) {
+                console.error('Search error:', error);
+                let errorMessage = escapeHtml(error.message);
+                let suggestion = '';
+                
+                // Check if it's a storage/MongoDB error
+                if (error.message && error.message.includes('MongoDB')) {
+                    errorMessage = 'MongoDB connection failed';
+                    suggestion = '<br><small style="color: #f85149;">Please ensure MongoDB is running, or switch to NeDB storage in Settings.</small>';
+                }
+                
+                logsList.innerHTML = `<div class="empty">Error: ${errorMessage}${suggestion}<br><small>Check browser console for details</small></div>`;
+            }
+        }
+
+        // Get color for log level (supports custom levels)
+        async function getLevelColor(levelName) {
+            try {
+                const response = await fetch(`${API_BASE}/api/log-levels`);
+                const data = await response.json();
+                const levels = data.levels || [];
+                const level = levels.find(l => l.name.toUpperCase() === levelName.toUpperCase());
+                return level ? level.color : '#8b949e';
+            } catch (error) {
+                // Fallback to standard colors
+                const standardColors = {
+                    'DEBUG': '#8b949e',
+                    'INFO': '#58a6ff',
+                    'WARN': '#d29922',
+                    'ERROR': '#f85149',
+                    'FATAL': '#da3633'
+                };
+                return standardColors[levelName.toUpperCase()] || '#8b949e';
+            }
+        }
+
+        function getLevelColorStyle(levelName) {
+            // This will be set dynamically, but provide a fallback
+            const standardColors = {
+                'DEBUG': '#8b949e',
+                'INFO': '#58a6ff',
+                'WARN': '#d29922',
+                'WARNING': '#d29922',
+                'ERROR': '#f85149',
+                'FATAL': '#da3633',
+                'CRITICAL': '#da3633' // Treat CRITICAL like FATAL
+            };
+            const color = standardColors[levelName.toUpperCase()] || '#8b949e';
+            return `color: ${color};`;
+        }
+
+        function displayLogs(logs) {
+            const logsList = document.getElementById('logsList');
+
+            if (!logs || logs.length === 0) {
+                logsList.innerHTML = '<div class="empty">No logs found</div>';
+                return;
+            }
+
+            try {
+                logsList.innerHTML = logs.map((log, index) => {
+                    try {
+                        // Normalize level name - use the levelName from log, or derive from level
+                        let levelName = log.levelName || 'INFO';
+                        
+                        // If levelName is not standard and we have a numeric level, try to get it from API
+                        // For now, just use the levelName as-is if it exists, otherwise derive from level
+                        if (!levelName || levelName === 'UNKNOWN') {
+                            // Try to get level name from numeric level
+                            const numericLevel = typeof log.level === 'number' ? log.level : null;
+                            if (numericLevel !== null) {
+                                // Standard level mapping
+                                const standardMap = { 0: 'DEBUG', 1: 'INFO', 2: 'WARN', 3: 'ERROR', 4: 'FATAL' };
+                                levelName = standardMap[numericLevel] || 'INFO';
+                            } else {
+                                levelName = 'INFO';
+                            }
+                        }
+                        
+                        // Use levelName as-is (it could be a custom level)
+                        // Convert to lowercase for CSS class, but preserve original for display
+                        const level = levelName.toLowerCase();
+                        const displayLevelName = levelName; // Keep original case for display
+                        let timestamp;
+                        try {
+                            timestamp = log.timestamp ? new Date(log.timestamp).toLocaleString() : 'Unknown';
+                        } catch (e) {
+                            timestamp = String(log.timestamp || 'Unknown');
+                        }
+                        const duration = log.duration ? `${parseFloat(log.duration).toFixed(2)}ms` : null;
+                        const hasArgs = log.args && Array.isArray(log.args) && log.args.length > 0;
+                        const hasResult = log.result !== null && log.result !== undefined;
+                        const hasMetadata = log.metadata && typeof log.metadata === 'object' && Object.keys(log.metadata).length > 0;
+                
+                return `
+                    <div class="log-entry ${level}" data-index="${index}" onclick="viewLogDetails(${index})">
+                        <div class="log-header">
+                            <div style="flex: 1;">
+                                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                                    <span class="log-function">${escapeHtml(log.functionName || 'unknown')}</span>
+                                    ${log.source ? `<span style="color: #8b949e; font-size: 0.75rem; background: #161b22; padding: 0.125rem 0.5rem; border-radius: 4px; border: 1px solid #30363d;">${escapeHtml(log.source)}</span>` : ''}
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                                <span class="log-level ${level}" style="${getLevelColorStyle(displayLevelName)}">${displayLevelName}</span>
+                                <button class="btn-small" onclick="event.stopPropagation(); viewLogDetails(${index})">View Details</button>
+                            </div>
+                        </div>
+                        <div class="log-content">
+                            ${log.message ? `<div class="log-message">${escapeHtml(log.message)}</div>` : ''}
+                            ${log.error ? `
+                                <div class="log-error">
+                                    <div class="log-error-name">${escapeHtml(log.error.name || 'Error')}</div>
+                                    ${escapeHtml(log.error.message || 'Unknown error')}
+                                </div>
+                            ` : ''}
+                            ${hasArgs ? `
+                                <div class="log-args">
+                                    <div class="log-args-label">Arguments (${log.args.length}):</div>
+                                    <div class="log-args-content">${formatValue(log.args)}</div>
+                                </div>
+                            ` : ''}
+                            ${hasResult ? `
+                                <div class="log-result">
+                                    <div class="log-result-label">Result:</div>
+                                    <div class="log-result-content">${formatValue(log.result)}</div>
+                                </div>
+                            ` : ''}
+                            ${hasMetadata ? `
+                                <div class="log-metadata">
+                                    <div class="log-metadata-label">Metadata:</div>
+                                    <div class="log-metadata-content">${formatValue(log.metadata)}</div>
+                                </div>
+                            ` : ''}
+                        </div>
+                        <div class="log-meta">
+                            <div class="log-meta-item">
+                                <span class="log-meta-label">Time:</span>
+                                <span>${timestamp}</span>
+                            </div>
+                            ${duration ? `
+                                <div class="log-meta-item">
+                                    <span class="log-meta-label">Duration:</span>
+                                    <span>${duration}</span>
+                                </div>
+                            ` : ''}
+                            ${log.id ? `
+                                <div class="log-meta-item">
+                                    <span class="log-meta-label">ID:</span>
+                                    <span style="font-family: monospace; font-size: 0.75rem;">${log.id}</span>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+                    } catch (e) {
+                        console.error('Error rendering log entry:', e, log);
+                        return `<div class="log-entry error">
+                            <div class="log-header">
+                                <span class="log-function">Error rendering log</span>
+                            </div>
+                            <div class="log-error">${escapeHtml(e.message)}</div>
+                        </div>`;
+                    }
+                }).join('');
+            } catch (e) {
+                console.error('Error displaying logs:', e);
+                logsList.innerHTML = `<div class="empty">Error displaying logs: ${escapeHtml(e.message)}</div>`;
+            }
+        }
+
+        function viewLogDetails(index) {
+            const log = currentLogs[index];
+            if (!log) return;
+
+            const modal = document.getElementById('logModal');
+            const modalBody = document.getElementById('modalBody');
+
+            modalBody.innerHTML = `
+                <div class="detail-section">
+                    <div class="detail-section-title">Basic Information</div>
+                    <div class="detail-row">
+                        <div class="detail-label">Function Name:</div>
+                        <div class="detail-value">${escapeHtml(log.functionName || 'unknown')}</div>
+                    </div>
+                    ${log.source ? `
+                    <div class="detail-row">
+                        <div class="detail-label">Source:</div>
+                        <div class="detail-value">${escapeHtml(log.source)}</div>
+                    </div>
+                    ` : ''}
+                    <div class="detail-row">
+                        <div class="detail-label">Level:</div>
+                        <div class="detail-value">
+                            ${(() => {
+                                let levelName = log.levelName || 'INFO';
+                                // Map GELF-specific levels to standard levels
+                                if (levelName === 'CRITICAL' || levelName === 'EMERGENCY' || levelName === 'ALERT') {
+                                    levelName = 'FATAL';
+                                } else if (levelName === 'NOTICE') {
+                                    levelName = 'INFO';
+                                }
+                                // Ensure valid level names
+                                const validLevels = ['DEBUG', 'INFO', 'WARN', 'ERROR', 'FATAL'];
+                                if (!validLevels.includes(levelName)) {
+                                    levelName = 'INFO'; // Default fallback
+                                }
+                                const level = levelName.toLowerCase();
+                                return `<span class="log-level ${level}" style="${getLevelColorStyle(levelName)}">${levelName}</span>`;
+                            })()}
+                        </div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">Timestamp:</div>
+                        <div class="detail-value">${new Date(log.timestamp).toLocaleString()}</div>
+                    </div>
+                    ${log.duration ? `
+                        <div class="detail-row">
+                            <div class="detail-label">Duration:</div>
+                            <div class="detail-value">${log.duration.toFixed(2)}ms</div>
+                        </div>
+                    ` : ''}
+                    ${log.id ? `
+                        <div class="detail-row">
+                            <div class="detail-label">ID:</div>
+                            <div class="detail-value" style="font-family: monospace; font-size: 0.85rem;">${log.id}</div>
+                        </div>
+                    ` : ''}
+                </div>
+
+                ${log.message ? `
+                    <div class="detail-section">
+                        <div class="detail-section-title">Message</div>
+                        <div class="detail-content">${escapeHtml(log.message)}</div>
+                    </div>
+                ` : ''}
+
+                ${log.fullMessage ? `
+                    <div class="detail-section">
+                        <div class="detail-section-title">Full Message</div>
+                        <div class="detail-content">${escapeHtml(log.fullMessage)}</div>
+                    </div>
+                ` : ''}
+
+                ${log.error ? `
+                    <div class="detail-section">
+                        <div class="detail-section-title">Error Details</div>
+                        <div class="detail-row">
+                            <div class="detail-label">Error Name:</div>
+                            <div class="detail-value">${escapeHtml(log.error.name || 'Error')}</div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-label">Error Message:</div>
+                            <div class="detail-value">${escapeHtml(log.error.message || 'Unknown error')}</div>
+                        </div>
+                        ${log.error.stack ? `
+                            <div style="margin-top: 1rem;">
+                                <div class="detail-label" style="margin-bottom: 0.5rem;">Stack Trace:</div>
+                                <div class="detail-content" style="max-height: 300px; overflow-y: auto;">${escapeHtml(log.error.stack)}</div>
+                            </div>
+                        ` : ''}
+                    </div>
+                ` : ''}
+
+                ${log.args && log.args.length > 0 ? `
+                    <div class="detail-section">
+                        <div class="detail-section-title">Arguments (${log.args.length})</div>
+                        <div class="json-content">${formatJSON(log.args)}</div>
+                    </div>
+                ` : ''}
+
+                ${log.result !== null && log.result !== undefined ? `
+                    <div class="detail-section">
+                        <div class="detail-section-title">Result</div>
+                        <div class="json-content">${formatJSON(log.result)}</div>
+                    </div>
+                ` : ''}
+
+                ${log.metadata && Object.keys(log.metadata).length > 0 ? `
+                    <div class="detail-section">
+                        <div class="detail-section-title">Metadata</div>
+                        <div class="json-content">${formatJSON(log.metadata)}</div>
+                    </div>
+                ` : ''}
+
+                ${log.stackTrace ? `
+                    <div class="detail-section">
+                        <div class="detail-section-title">Stack Trace</div>
+                        <div class="detail-content" style="max-height: 300px; overflow-y: auto;">${escapeHtml(log.stackTrace)}</div>
+                    </div>
+                ` : ''}
+
+                <div class="detail-section">
+                    <div class="detail-section-title">Raw JSON</div>
+                    <div class="json-content">${formatJSON(log)}</div>
+                </div>
+            `;
+
+            modal.style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('logModal').style.display = 'none';
+        }
+
+        function formatValue(value) {
+            try {
+                if (typeof value === 'object' && value !== null) {
+                    return escapeHtml(JSON.stringify(value, null, 2));
+                }
+                return escapeHtml(String(value));
+            } catch (e) {
+                return escapeHtml(String(value));
+            }
+        }
+
+        function formatJSON(value) {
+            try {
+                return escapeHtml(JSON.stringify(value, null, 2));
+            } catch (e) {
+                return escapeHtml(String(value));
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const response = await fetch(`${API_BASE}/api/stats`);
+                const data = await response.json();
+
+                const totalLogs = data.count.toLocaleString();
+                document.getElementById('headerTotalLogs').textContent = totalLogs;
+                
+                // Get counts for each log level category
+                const totalCount = data.count || 0;
+                
+                // Fetch all logs to count levels accurately (use a high limit to get all)
+                // This ensures we count every log, not just a sample
+                const allLogsResponse = await fetch(`${API_BASE}/api/search?limit=${Math.max(totalCount, 100000)}&sort=timestamp&order=desc`);
+                const allLogsData = await allLogsResponse.json();
+                const allLogs = allLogsData.results || [];
+                
+                // Count logs by level directly from the actual log entries
+                let debugCount = 0;
+                let infoCount = 0;
+                let warnCount = 0;
+                let errorCount = 0;
+                let fatalCount = 0;
+                
+                // Get all available log levels (including custom) for proper categorization
+                let allLevels = [];
+                try {
+                    const levelsResponse = await fetch(`${API_BASE}/api/log-levels`);
+                    const levelsData = await levelsResponse.json();
+                    allLevels = levelsData.levels || [];
+                } catch (error) {
+                    console.error('Error fetching log levels:', error);
+                    // Fallback to standard levels
+                    allLevels = [
+                        { name: 'DEBUG', value: 0 },
+                        { name: 'INFO', value: 1 },
+                        { name: 'WARN', value: 2 },
+                        { name: 'ERROR', value: 3 },
+                        { name: 'FATAL', value: 4 }
+                    ];
+                }
+                
+                // Create a map of level values to names
+                const levelValueMap = {};
+                allLevels.forEach(l => {
+                    levelValueMap[l.value] = l.name;
+                });
+                
+                allLogs.forEach(log => {
+                    // Get level as number or string
+                    let level = log.level;
+                    const levelName = (log.levelName || '').toUpperCase().trim();
+                    
+                    // Normalize level to number
+                    let numericLevel = null;
+                    if (typeof level === 'number') {
+                        numericLevel = level;
+                    } else if (typeof level === 'string') {
+                        // Try to find in all levels
+                        const foundLevel = allLevels.find(l => l.name.toUpperCase() === level.toUpperCase().trim());
+                        numericLevel = foundLevel ? foundLevel.value : null;
+                    }
+                    
+                    // If we have levelName but no numeric level, use levelName
+                    if (numericLevel === null && levelName) {
+                        const foundLevel = allLevels.find(l => l.name.toUpperCase() === levelName);
+                        numericLevel = foundLevel ? foundLevel.value : null;
+                    }
+                    
+                    // Count by numeric level - handle standard and custom levels
+                    if (numericLevel === 0) {
+                        debugCount++;
+                    } else if (numericLevel === 1) {
+                        infoCount++;
+                    } else if (numericLevel === 2) {
+                        warnCount++;
+                    } else if (numericLevel === 3) {
+                        errorCount++;
+                    } else if (numericLevel === 4) {
+                        fatalCount++;
+                    } else if (numericLevel !== null) {
+                        // Custom level - categorize based on riskLevel
+                        const customLevel = allLevels.find(l => l.value === numericLevel && l.custom);
+                        if (customLevel && customLevel.riskLevel) {
+                            if (customLevel.riskLevel === 'high') {
+                                errorCount++; // High risk = error/fatal category
+                            } else if (customLevel.riskLevel === 'med') {
+                                warnCount++; // Medium risk = warning category
+                            } else {
+                                infoCount++; // Low risk = success/info category
+                            }
+                        } else {
+                            // Fallback: categorize based on value if riskLevel not set
+                            if (numericLevel >= 3) {
+                                errorCount++;
+                            } else if (numericLevel >= 2) {
+                                warnCount++;
+                            } else {
+                                infoCount++;
+                            }
+                        }
+                    } else {
+                        // Truly unknown level - default to INFO for counting purposes
+                        console.warn('Unknown log level:', { level, levelName, logId: log.id });
+                        infoCount++;
+                    }
+                });
+                
+                // Use actual counts from logs (should match totalCount if we got all logs)
+                const actualCount = allLogs.length;
+                const successCount = debugCount + infoCount;
+                const errorFatalCount = errorCount + fatalCount;
+                const totalCounted = successCount + warnCount + errorFatalCount;
+                
+                // Calculate percentages based on totalCount (from stats API)
+                let successPercent = '-';
+                let warningPercent = '-';
+                let errorPercent = '-';
+                
+                if (totalCount > 0) {
+                    // If we got all logs, use direct counts; otherwise scale proportionally
+                    if (actualCount === totalCount || actualCount >= totalCount * 0.99) {
+                        // We have all or nearly all logs, use direct counts
+                        successPercent = ((successCount / totalCount) * 100).toFixed(1) + '%';
+                        warningPercent = ((warnCount / totalCount) * 100).toFixed(1) + '%';
+                        errorPercent = ((errorFatalCount / totalCount) * 100).toFixed(1) + '%';
+                    } else {
+                        // Scale based on sample
+                        const scaleFactor = totalCount / actualCount;
+                        const scaledSuccess = Math.round(successCount * scaleFactor);
+                        const scaledWarn = Math.round(warnCount * scaleFactor);
+                        const scaledError = Math.round(errorFatalCount * scaleFactor);
+                        successPercent = ((scaledSuccess / totalCount) * 100).toFixed(1) + '%';
+                        warningPercent = ((scaledWarn / totalCount) * 100).toFixed(1) + '%';
+                        errorPercent = ((scaledError / totalCount) * 100).toFixed(1) + '%';
+                    }
+                    
+                    // Debug logging
+                    console.log(`Level counts: DEBUG=${debugCount}, INFO=${infoCount}, WARN=${warnCount}, ERROR=${errorCount}, FATAL=${fatalCount}, Total counted=${totalCounted}, Total from API=${totalCount}`);
+                }
+                
+                // Display each with its individual color
+                document.getElementById('headerSuccessPercent').textContent = successPercent;
+                document.getElementById('headerWarningPercent').textContent = warningPercent;
+                document.getElementById('headerErrorPercent').textContent = errorPercent;
+                
+                const avgDuration = data.stats.averageDuration ? `${data.stats.averageDuration.toFixed(2)}ms` : '-';
+                document.getElementById('headerAvgDuration').textContent = avgDuration;
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        function clearSearch() {
+            document.getElementById('searchForm').reset();
+            currentLogs = [];
+            searchLogs();
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            const div = document.createElement('div');
+            div.textContent = String(text);
+            return div.innerHTML;
+        }
+
+        // Notification modal functions
+        function showNotification(title, message, type = 'info') {
+            const modal = document.getElementById('notificationModal');
+            const titleEl = document.getElementById('notificationTitle');
+            const messageEl = document.getElementById('notificationMessage');
+            
+            messageEl.textContent = message;
+            
+            // Set icon and color based on type
+            if (type === 'success') {
+                titleEl.innerHTML = '✅ ' + title;
+                titleEl.style.color = '#3fb950';
+            } else if (type === 'warning') {
+                titleEl.innerHTML = '⚠️ ' + title;
+                titleEl.style.color = '#d29922';
+            } else if (type === 'error') {
+                titleEl.innerHTML = '❌ ' + title;
+                titleEl.style.color = '#f85149';
+            } else {
+                titleEl.innerHTML = 'ℹ️ ' + title;
+                titleEl.style.color = '#58a6ff';
+            }
+            
+            modal.style.display = 'block';
+        }
+
+        function closeNotification() {
+            document.getElementById('notificationModal').style.display = 'none';
+        }
+
+        // Settings functions
+        async function openSettings() {
+            const modal = document.getElementById('settingsModal');
+            const body = document.getElementById('settingsBody');
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/preferences`);
+                const prefs = await response.json();
+                
+                const storageType = prefs.storageType || 'nedb';
+                
+                document.getElementById('setting-storageType').value = storageType;
+                document.getElementById('setting-maxEntries').value = prefs.maxEntries || 100000;
+                document.getElementById('setting-minLevel').value = prefs.minLevel || 'DEBUG';
+                document.getElementById('setting-enablePerformanceTracking').checked = prefs.enablePerformanceTracking !== false;
+                document.getElementById('setting-enableStackTrace').checked = prefs.enableStackTrace !== false;
+                document.getElementById('setting-enableStreaming').checked = prefs.enableStreaming !== false;
+                document.getElementById('setting-forwardUrl').value = prefs.forwardUrl || '';
+                document.getElementById('setting-alertWebhookUrl').value = prefs.alertWebhookUrl || '';
+                
+                // Load custom log levels
+                await loadCustomLevels();
+                
+                // Update level dropdown in search form
+                await updateLevelDropdown();
+                
+                modal.style.display = 'block';
+            } catch (error) {
+                console.error('Error loading settings:', error);
+                showNotification('Error', 'Error loading settings: ' + error.message, 'error');
+            }
+        }
+
+        // Custom Log Levels functions
+        async function loadCustomLevels() {
+            try {
+                const response = await fetch(`${API_BASE}/api/log-levels`);
+                const data = await response.json();
+                const levels = data.levels || [];
+                
+                const listEl = document.getElementById('customLevelsList');
+                listEl.innerHTML = '';
+                
+                if (levels.length === 0) {
+                    listEl.innerHTML = '<div style="color: #8b949e; font-style: italic;">No custom levels defined</div>';
+                    return;
+                }
+                
+                levels.forEach(level => {
+                    const levelEl = document.createElement('div');
+                    levelEl.style.cssText = 'padding: 0.75rem; margin-bottom: 0.5rem; background: #161b22; border: 1px solid #30363d; border-radius: 6px; display: flex; justify-content: space-between; align-items: center;';
+                    
+                    const infoEl = document.createElement('div');
+                    infoEl.style.cssText = 'flex: 1;';
+                    
+                    const nameEl = document.createElement('div');
+                    nameEl.style.cssText = `color: ${level.color}; font-weight: 600; margin-bottom: 0.25rem;`;
+                    nameEl.textContent = level.name;
+                    
+                    const detailsEl = document.createElement('div');
+                    detailsEl.style.cssText = 'color: #8b949e; font-size: 0.875rem;';
+                    const riskText = level.riskLevel ? ` • Risk: ${level.riskLevel.toUpperCase()}` : '';
+                    detailsEl.textContent = `Value: ${level.value}${level.description ? ' • ' + level.description : ''}${riskText}${level.custom ? ' (Custom)' : ' (Standard)'}`;
+                    
+                    infoEl.appendChild(nameEl);
+                    infoEl.appendChild(detailsEl);
+                    
+                    const actionsEl = document.createElement('div');
+                    if (level.custom) {
+                        const editBtn = document.createElement('button');
+                        editBtn.textContent = 'Edit';
+                        editBtn.className = 'btn-secondary';
+                        editBtn.style.cssText = 'margin-right: 0.5rem; padding: 0.25rem 0.75rem; font-size: 0.875rem;';
+                        editBtn.onclick = () => editCustomLevel(level);
+                        
+                        const deleteBtn = document.createElement('button');
+                        deleteBtn.textContent = 'Delete';
+                        deleteBtn.className = 'btn-secondary';
+                        deleteBtn.style.cssText = 'padding: 0.25rem 0.75rem; font-size: 0.875rem;';
+                        deleteBtn.onclick = () => deleteCustomLevel(level.name);
+                        
+                        actionsEl.appendChild(editBtn);
+                        actionsEl.appendChild(deleteBtn);
+                    } else {
+                        const standardEl = document.createElement('span');
+                        standardEl.textContent = 'Standard';
+                        standardEl.style.cssText = 'color: #8b949e; font-size: 0.875rem;';
+                        actionsEl.appendChild(standardEl);
+                    }
+                    
+                    levelEl.appendChild(infoEl);
+                    levelEl.appendChild(actionsEl);
+                    listEl.appendChild(levelEl);
+                });
+            } catch (error) {
+                console.error('Error loading custom levels:', error);
+            }
+        }
+
+        function showAddLevelForm() {
+            document.getElementById('addLevelForm').style.display = 'block';
+            document.getElementById('newLevelName').value = '';
+            document.getElementById('newLevelValue').value = '';
+            document.getElementById('newLevelDescription').value = '';
+            document.getElementById('newLevelColor').value = '#8b949e';
+        }
+
+        function cancelAddLevel() {
+            document.getElementById('addLevelForm').style.display = 'none';
+        }
+
+        async function saveCustomLevel() {
+            const name = document.getElementById('newLevelName').value.trim();
+            const value = parseInt(document.getElementById('newLevelValue').value);
+            const description = document.getElementById('newLevelDescription').value.trim();
+            const color = document.getElementById('newLevelColor').value;
+            const riskLevel = document.getElementById('newLevelRisk').value;
+            
+            if (!name || isNaN(value)) {
+                showNotification('Error', 'Level name and numeric value are required', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/log-levels`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, value, description, color, riskLevel })
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Failed to create log level');
+                }
+                
+                showNotification('Success', `Custom log level "${name}" created successfully`, 'success');
+                cancelAddLevel();
+                await loadCustomLevels();
+                await updateLevelDropdown();
+            } catch (error) {
+                showNotification('Error', error.message, 'error');
+            }
+        }
+
+        function editCustomLevel(level) {
+            document.getElementById('newLevelName').value = level.name;
+            document.getElementById('newLevelValue').value = level.value;
+            document.getElementById('newLevelDescription').value = level.description || '';
+            document.getElementById('newLevelColor').value = level.color || '#8b949e';
+            document.getElementById('newLevelRisk').value = level.riskLevel || 'low';
+            document.getElementById('addLevelForm').style.display = 'block';
+            
+            // Change save button to update
+            const saveBtn = document.querySelector('#addLevelForm .btn-primary');
+            const originalText = saveBtn.textContent;
+            saveBtn.textContent = 'Update Level';
+            saveBtn.onclick = async () => {
+                const name = document.getElementById('newLevelName').value.trim();
+                const value = parseInt(document.getElementById('newLevelValue').value);
+                const description = document.getElementById('newLevelDescription').value.trim();
+                const color = document.getElementById('newLevelColor').value;
+                const riskLevel = document.getElementById('newLevelRisk').value;
+                
+                try {
+                    const response = await fetch(`${API_BASE}/api/log-levels/${level.name}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ value, description, color, riskLevel })
+                    });
+                    
+                    if (!response.ok) {
+                        const error = await response.json();
+                        throw new Error(error.error || 'Failed to update log level');
+                    }
+                    
+                    showNotification('Success', `Log level "${name}" updated successfully`, 'success');
+                    cancelAddLevel();
+                    saveBtn.textContent = originalText;
+                    saveBtn.onclick = saveCustomLevel;
+                    await loadCustomLevels();
+                    await updateLevelDropdown();
+                } catch (error) {
+                    showNotification('Error', error.message, 'error');
+                }
+            };
+        }
+
+        async function deleteCustomLevel(name) {
+            if (!confirm(`Are you sure you want to delete the custom log level "${name}"?`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/log-levels/${name}`, {
+                    method: 'DELETE'
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Failed to delete log level');
+                }
+                
+                showNotification('Success', `Log level "${name}" deleted successfully`, 'success');
+                await loadCustomLevels();
+                await updateLevelDropdown();
+            } catch (error) {
+                showNotification('Error', error.message, 'error');
+            }
+        }
+
+        async function updateLevelDropdown() {
+            try {
+                const response = await fetch(`${API_BASE}/api/log-levels`);
+                const data = await response.json();
+                const levels = data.levels || [];
+                
+                const levelSelect = document.getElementById('level');
+                const minLevelSelect = document.getElementById('setting-minLevel');
+                
+                // Clear existing options (except "All Levels")
+                [levelSelect, minLevelSelect].forEach(select => {
+                    if (select) {
+                        const allOption = select.querySelector('option[value=""]');
+                        select.innerHTML = '';
+                        if (allOption) {
+                            select.appendChild(allOption);
+                        } else {
+                            // Add "All Levels" option if it doesn't exist
+                            const allOpt = document.createElement('option');
+                            allOpt.value = '';
+                            allOpt.textContent = 'All Levels';
+                            select.appendChild(allOpt);
+                        }
+                    }
+                });
+                
+                // Add all levels
+                levels.forEach(level => {
+                    const option1 = document.createElement('option');
+                    option1.value = level.name;
+                    option1.textContent = level.name;
+                    levelSelect.appendChild(option1);
+                    
+                    const option2 = document.createElement('option');
+                    option2.value = level.name;
+                    option2.textContent = level.name;
+                    minLevelSelect.appendChild(option2);
+                });
+            } catch (error) {
+                console.error('Error updating level dropdown:', error);
+            }
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').style.display = 'none';
+        }
+
+        async function saveSettings() {
+            const updates = {
+                storageType: document.getElementById('setting-storageType').value,
+                maxEntries: parseInt(document.getElementById('setting-maxEntries').value),
+                minLevel: document.getElementById('setting-minLevel').value,
+                enablePerformanceTracking: document.getElementById('setting-enablePerformanceTracking').checked,
+                enableStackTrace: document.getElementById('setting-enableStackTrace').checked,
+                enableStreaming: document.getElementById('setting-enableStreaming').checked,
+                forwardUrl: document.getElementById('setting-forwardUrl').value.trim(),
+                alertWebhookUrl: document.getElementById('setting-alertWebhookUrl').value.trim()
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/api/preferences`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updates)
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to save settings');
+                }
+
+                const result = await response.json();
+                closeSettings();
+                
+                if (result.requiresRestart) {
+                    showNotification(
+                        'Settings Saved',
+                        result.message + '\n\nPlease restart the server for changes to take effect.',
+                        'warning'
+                    );
+                } else if (result.reloaded) {
+                    showNotification('Settings Saved', result.message, 'success');
+                    // Refresh logs after reload
+                    setTimeout(() => {
+                        searchLogs();
+                        loadStats();
+                    }, 500);
+                } else if (result.warning) {
+                    showNotification('Settings Saved', result.message, 'warning');
+                } else {
+                    showNotification('Settings Saved', 'Settings saved successfully!', 'success');
+                }
+            } catch (error) {
+                console.error('Error saving settings:', error);
+                closeSettings();
+                showNotification('Error', 'Error saving settings: ' + error.message, 'error');
+            }
+        }
+
+        // Close modals when clicking outside
+        window.onclick = function(event) {
+            const logModal = document.getElementById('logModal');
+            const settingsModal = document.getElementById('settingsModal');
+            const notificationModal = document.getElementById('notificationModal');
+            if (event.target === logModal) {
+                closeModal();
+            }
+            if (event.target === settingsModal) {
+                closeSettings();
+            }
+            if (event.target === notificationModal) {
+                closeNotification();
+            }
+        };
+
+        // Auto-refresh functionality
+        function startAutoRefresh() {
+            stopAutoRefresh(); // Clear any existing interval
+            
+            const interval = parseInt(document.getElementById('autoRefresh').value) || 5;
+            if (interval === 0) {
+                return; // Don't start if "Off" is selected
+            }
+            const intervalMs = interval * 1000;
+            
+            autoRefreshInterval = setInterval(() => {
+                // Only auto-refresh if no search criteria is set
+                const form = document.getElementById('searchForm');
+                const formData = new FormData(form);
+                const hasCriteria = formData.get('function') || 
+                                   formData.get('level') || 
+                                   formData.get('from') || 
+                                   formData.get('to') || 
+                                   formData.get('errors') === 'true' ||
+                                   formData.get('searchArgs') ||
+                                   formData.get('searchMetadata') ||
+                                   formData.get('searchData') ||
+                                   (formData.get('metadataKey') && formData.get('metadataValue'));
+                
+                if (!hasCriteria) {
+                    searchLogs();
+                    loadStats();
+                }
+            }, intervalMs);
+            
+            autoRefreshEnabled = true;
+        }
+
+        function stopAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+            }
+            autoRefreshEnabled = false;
+        }
+
+        // Load saved auto-refresh preferences
+        async function loadAutoRefreshPrefs() {
+            try {
+                const response = await fetch(`${API_BASE}/api/preferences`);
+                const prefs = await response.json();
+                
+                const autoRefreshSelect = document.getElementById('autoRefresh');
+                // Only load saved preference if it exists and is not 0/Off
+                // Otherwise, default to "Off"
+                if (prefs.refreshInterval && prefs.refreshInterval > 0) {
+                    autoRefreshSelect.value = prefs.refreshInterval.toString();
+                    // Start auto-refresh if enabled (not "Off")
+                    const selectedValue = parseInt(autoRefreshSelect.value) || 0;
+                    if (selectedValue > 0) {
+                        startAutoRefresh();
+                    }
+                } else {
+                    // Ensure it defaults to "Off"
+                    autoRefreshSelect.value = '0';
+                }
+            } catch (error) {
+                console.error('Error loading auto-refresh preferences:', error);
+                // On error, ensure it defaults to "Off"
+                document.getElementById('autoRefresh').value = '0';
+            }
+        }
+
+        // Save auto-refresh preferences
+        async function saveAutoRefreshPrefs() {
+            try {
+                const selectedValue = parseInt(document.getElementById('autoRefresh').value) || 0;
+                const updates = {
+                    autoRefresh: selectedValue > 0,
+                    refreshInterval: selectedValue > 0 ? selectedValue : 5
+                };
+                
+                await fetch(`${API_BASE}/api/preferences`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updates)
+                });
+            } catch (error) {
+                console.error('Error saving auto-refresh preferences:', error);
+            }
+        }
+
+        // Handle auto-refresh dropdown changes
+        document.getElementById('autoRefresh').addEventListener('change', (e) => {
+            const selectedValue = parseInt(e.target.value) || 0;
+            if (selectedValue > 0) {
+                startAutoRefresh();
+            } else {
+                stopAutoRefresh();
+            }
+            saveAutoRefreshPrefs();
+        });
+
+        // Load stats on page load
+        loadStats();
+
+        // Auto-load most recent logs on page load
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                searchLogs();
+                loadAutoRefreshPrefs();
+                updateLevelDropdown();
+            }, 100);
+        });
+
+        // Allow Enter key to submit
+        document.getElementById('searchForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            searchLogs();
+        });
+    </script>
+</body>
+</html>

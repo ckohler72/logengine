@@ -1,0 +1,11 @@
+node_modules/
+*.log
+logs/
+data/
+.DS_Store
+.env
+coverage/
+dist/
+*.log.*
+*.tgz
+

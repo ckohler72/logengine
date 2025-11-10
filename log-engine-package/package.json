@@ -1,0 +1,42 @@
+{
+	"name": "logengine-client",
+  "version": "1.1.0",
+	"description": "Client library for interacting with LogEngine server - send logs, search, and manage preferences via HTTP API and GELF",
+	"main": "lib/index.js",
+	"type": "module",
+	"exports": {
+		".": "./lib/index.js"
+	},
+	"files": [
+		"lib",
+		"README.md",
+		"LICENSE"
+	],
+	"scripts": {
+		"test": "echo \"Error: no test specified\" && exit 1"
+	},
+	"keywords": [
+		"logging",
+		"log-client",
+		"gelf",
+		"log-collection",
+		"monitoring",
+		"debugging",
+		"log-engine",
+		"centralized-logging"
+	],
+	"author": "",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": ""
+	},
+	"dependencies": {
+		"axios": "^1.6.2"
+	},
+	"engines": {
+		"node": ">=18.0.0"
+	},
+	"peerDependencies": {},
+	"peerDependenciesMeta": {}
+}

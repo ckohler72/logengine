@@ -1,0 +1,209 @@
+name: Deploy to GCP Compute Engine
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - staging
+
+env:
+  NODE_VERSION: '20'
+  PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+  INSTANCE_NAME: ${{ secrets.GCP_INSTANCE_NAME }}
+  INSTANCE_ZONE: ${{ secrets.GCP_INSTANCE_ZONE }}
+  DEPLOY_USER: ${{ secrets.GCP_DEPLOY_USER || 'deploy' }}
+  DEPLOY_PATH: ${{ secrets.GCP_DEPLOY_PATH || '/opt/log-engine' }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+        continue-on-error: true
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Get Compute Engine instance IP
+        id: get-instance-ip
+        run: |
+          INSTANCE_IP=$(gcloud compute instances describe ${{ env.INSTANCE_NAME }} \
+            --zone=${{ env.INSTANCE_ZONE }} \
+            --format='get(networkInterfaces[0].accessConfigs[0].natIP)')
+          echo "instance_ip=$INSTANCE_IP" >> $GITHUB_OUTPUT
+          echo "Instance IP: $INSTANCE_IP"
+
+      - name: Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.GCP_SSH_PRIVATE_KEY }}" > ~/.ssh/gcp_key
+          chmod 600 ~/.ssh/gcp_key
+          ssh-keyscan -H ${{ steps.get-instance-ip.outputs.instance_ip }} >> ~/.ssh/known_hosts
+
+      - name: Create deployment package
+        run: |
+          mkdir -p deploy-package
+          # Copy application files
+          cp -r src deploy-package/
+          cp -r public deploy-package/
+          cp -r log-engine-package deploy-package/ 2>/dev/null || true
+          cp package.json deploy-package/
+          cp package-lock.json deploy-package/
+          cp README.md deploy-package/ 2>/dev/null || true
+          # Copy deployment scripts
+          cp scripts/deploy.sh deploy-package/
+          cp scripts/log-engine.service deploy-package/
+          # Create .env template if it doesn't exist
+          if [ ! -f deploy-package/.env.example ]; then
+            cat > deploy-package/.env.example << 'EOF'
+            PORT=12201
+            HOST=0.0.0.0
+            STORAGE=nedb
+            MAX_ENTRIES=100000
+            MIN_LEVEL=DEBUG
+            ENABLE_PERFORMANCE=true
+            ENABLE_STACK_TRACE=true
+            ENABLE_STREAMING=true
+            EOF
+          fi
+          tar -czf deploy-package.tar.gz deploy-package/
+
+      - name: Transfer files to server
+        run: |
+          scp -i ~/.ssh/gcp_key \
+            -o StrictHostKeyChecking=no \
+            deploy-package.tar.gz \
+            ${{ env.DEPLOY_USER }}@${{ steps.get-instance-ip.outputs.instance_ip }}:/tmp/
+
+      - name: Deploy application
+        run: |
+          ssh -i ~/.ssh/gcp_key \
+            -o StrictHostKeyChecking=no \
+            ${{ env.DEPLOY_USER }}@${{ steps.get-instance-ip.outputs.instance_ip }} << 'ENDSSH'
+            set -e
+            
+            # Create deployment directory
+            sudo mkdir -p ${{ env.DEPLOY_PATH }}
+            sudo chown $USER:$USER ${{ env.DEPLOY_PATH }}
+            
+            # Extract deployment package
+            cd /tmp
+            tar -xzf deploy-package.tar.gz
+            
+            # Backup existing deployment
+            if [ -d "${{ env.DEPLOY_PATH }}/src" ]; then
+              sudo cp -r ${{ env.DEPLOY_PATH }} ${{ env.DEPLOY_PATH }}.backup.$(date +%Y%m%d_%H%M%S)
+            fi
+            
+            # Copy new files
+            sudo cp -r deploy-package/* ${{ env.DEPLOY_PATH }}/
+            
+            # Set up environment
+            cd ${{ env.DEPLOY_PATH }}
+            
+            # Install Node.js if not present
+            if ! command -v node &> /dev/null; then
+              curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+              sudo apt-get install -y nodejs
+            fi
+            
+            # Install dependencies
+            npm ci --production
+            
+            # Ensure data directory exists
+            sudo mkdir -p ${{ env.DEPLOY_PATH }}/data
+            sudo chown $USER:$USER ${{ env.DEPLOY_PATH }}/data
+            
+            # Setup .env file if it doesn't exist
+            if [ ! -f ${{ env.DEPLOY_PATH }}/.env ]; then
+              if [ -f ${{ env.DEPLOY_PATH }}/.env.example ]; then
+                cp ${{ env.DEPLOY_PATH }}/.env.example ${{ env.DEPLOY_PATH }}/.env
+              fi
+            fi
+            
+            # Install and configure systemd service
+            sudo cp ${{ env.DEPLOY_PATH }}/log-engine.service /etc/systemd/system/
+            sudo sed -i "s|{{DEPLOY_PATH}}|${{ env.DEPLOY_PATH }}|g" /etc/systemd/system/log-engine.service
+            sudo sed -i "s|{{DEPLOY_USER}}|$USER|g" /etc/systemd/system/log-engine.service
+            sudo systemctl daemon-reload
+            
+            # Restart service
+            sudo systemctl restart log-engine || sudo systemctl start log-engine
+            sudo systemctl enable log-engine
+            
+            # Check service status
+            sleep 2
+            sudo systemctl status log-engine --no-pager || true
+            
+            # Cleanup
+            rm -rf /tmp/deploy-package /tmp/deploy-package.tar.gz
+            
+            echo "Deployment completed successfully!"
+          ENDSSH
+
+      - name: Verify deployment
+        run: |
+          ssh -i ~/.ssh/gcp_key \
+            -o StrictHostKeyChecking=no \
+            ${{ env.DEPLOY_USER }}@${{ steps.get-instance-ip.outputs.instance_ip }} << 'ENDSSH'
+            # Wait a moment for service to start
+            sleep 5
+            
+            # Check if service is running
+            if sudo systemctl is-active --quiet log-engine; then
+              echo "✅ Service is running"
+              sudo systemctl status log-engine --no-pager -l
+            else
+              echo "❌ Service is not running"
+              sudo journalctl -u log-engine -n 50 --no-pager
+              exit 1
+            fi
+            
+            # Check if port is listening
+            if sudo netstat -tlnp | grep -q :12201 || sudo ss -tlnp | grep -q :12201; then
+              echo "✅ Port 12201 is listening"
+            else
+              echo "⚠️  Port 12201 is not listening"
+            fi
+          ENDSSH
+
+      - name: Deployment summary
+        if: always()
+        run: |
+          echo "## Deployment Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **Instance**: ${{ env.INSTANCE_NAME }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Zone**: ${{ env.INSTANCE_ZONE }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **IP**: ${{ steps.get-instance-ip.outputs.instance_ip }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Deploy Path**: ${{ env.DEPLOY_PATH }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Status**: ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
+

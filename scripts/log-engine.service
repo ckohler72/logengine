@@ -1,0 +1,31 @@
+[Unit]
+Description=Log Engine - Function Log Collection Engine
+After=network.target
+
+[Service]
+Type=simple
+User={{DEPLOY_USER}}
+WorkingDirectory={{DEPLOY_PATH}}
+Environment=NODE_ENV=production
+EnvironmentFile={{DEPLOY_PATH}}/.env
+ExecStart=/usr/bin/node {{DEPLOY_PATH}}/src/server.js
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=log-engine
+
+# Security settings
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths={{DEPLOY_PATH}}/data
+
+# Resource limits
+LimitNOFILE=65536
+MemoryMax=2G
+
+[Install]
+WantedBy=multi-user.target
+
